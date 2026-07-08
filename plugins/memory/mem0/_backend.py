@@ -123,6 +123,16 @@ class OSSBackend(Mem0Backend):
             "embedder": oss_config["embedder"],
             "version": "v1.1",
         }
+        # ────────────────────────────────────────────────────────────
+        # Workaround: mem0's default ADDITIVE_EXTRACTION_PROMPT is
+        # ~33 KB.  deepseek-v4-flash returns empty responses when the
+        # system prompt is that large, regardless of output max_tokens.
+        # Replace it with a compact (~500 char) Chinese prompt before
+        # creating the Memory instance.
+        # ────────────────────────────────────────────────────────────
+        import mem0.memory.main
+        mem0.memory.main.ADDITIVE_EXTRACTION_PROMPT = "你是一个记忆提取助手。\n规则：\n1. 从对话中提取值得长期记住的事实。\n2. 每条事实一句话，中文。\n3. 忽略闲聊、过渡语、重复、临时话题。\n4. 不提取已有记忆中的重复信息。\n5. 输出 JSON 格式: {\"memory\":[{\"text\":\"事实1\"},{\"text\":\"事实2\"}]}\n6. 只输出 JSON。\n"
+
         self._memory = Memory.from_config(config)
 
     @staticmethod
